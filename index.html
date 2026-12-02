@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Opciones Reales – Modelo Binomial</title>
+<meta name="description" content="Calculadora de opciones reales (expansión, contracción y abandono) con el modelo binomial. Prof. John H. Muñoz R – Politécnico Grancolombiano.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --navy:#00194C;--navy2:#103C71;--cyan:#00B0F0;--blue:#0070C0;
+  --bg:light-dark(#f3f6fa,#070f22);--card:light-dark(#ffffff,#0d1a36);
+  --ink:light-dark(#0c1730,#e8eef8);--mute:light-dark(#55627a,#9fb0cc);
+  --line:light-dark(#d6dfeb,#22365c);--soft:light-dark(#e8f6fd,#0f2a4a);
+  --hl:light-dark(#d4f1fc,#0b3d5e)}
+*{box-sizing:border-box;min-width:0;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Poppins,Arial,sans-serif;overflow-x:clip}
+header{background:var(--navy);color:#fff;position:relative;overflow:hidden;padding:22px max(5vw,16px) 0}
+header::after{content:"";position:absolute;right:-90px;top:-60px;width:300px;height:340px;border-radius:50%;border:34px solid var(--cyan);border-left-color:transparent;border-bottom-color:transparent;transform:rotate(18deg);opacity:.9}
+header::before{content:"";position:absolute;right:-40px;top:-80px;width:300px;height:360px;border-radius:50%;border:22px solid var(--navy2);border-left-color:transparent;border-bottom-color:transparent;transform:rotate(18deg)}
+.hwrap{max-width:1100px;margin:0 auto;position:relative;z-index:1}
+.brand img{height:56px;width:auto;display:block}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.1;font-weight:700;margin-top:22px;text-wrap:balance}
+.sub{opacity:.85;margin-top:6px;font-size:15px}
+.tabs{display:flex;gap:6px;margin-top:22px;flex-wrap:wrap}
+.tab{font:600 15px Poppins,Arial,sans-serif;color:#fff;background:rgba(255,255,255,.08);border:0;border-radius:10px 10px 0 0;padding:12px 22px;min-height:44px;cursor:pointer}
+.tab:hover{background:rgba(255,255,255,.18)}
+.tab.active{background:var(--bg);color:var(--navy)}
+@media (prefers-color-scheme:dark){.tab.active{color:var(--cyan)}}
+.tab:focus-visible,.btn:focus-visible,input:focus-visible{outline:3px solid var(--cyan);outline-offset:2px}
+main{max-width:1100px;margin:0 auto;padding:28px max(5vw,16px) 40px}
+.panel{display:none}.panel.active{display:block}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+@media(max-width:780px){.top{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px}
+h2{font-size:20px;color:var(--ink);margin-bottom:8px}
+.formula{background:var(--soft);border-left:4px solid var(--cyan);border-radius:0 8px 8px 0;padding:10px 14px;font-size:14px;color:var(--mute);margin-bottom:18px}
+.formula b{color:var(--ink);font-weight:600}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px 16px;margin-bottom:18px}
+@media(max-width:460px){.grid{grid-template-columns:minmax(0,1fr)}}
+label{display:block;font-size:13px;font-weight:600;color:var(--mute);margin-bottom:4px}
+input{width:100%;font:16px Poppins,Arial,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:8px;padding:9px 12px;min-height:44px}
+input:focus{border-color:var(--cyan)}
+.btn{width:100%;min-height:48px;background:var(--cyan);color:var(--navy);border:0;border-radius:10px;font:700 16px Poppins,Arial,sans-serif;cursor:pointer}
+.btn:hover{filter:brightness(1.07)}
+.result{background:var(--navy);color:#fff;border:0;display:flex;flex-direction:column;justify-content:center}
+.result .k{font-size:14px;opacity:.8}
+.result .big{font-size:clamp(40px,6vw,60px);font-weight:700;line-height:1.05;color:var(--cyan);margin:4px 0 18px;white-space:nowrap}
+.rows{display:grid;gap:8px}
+.row{display:flex;justify-content:space-between;gap:12px;border-top:1px solid rgba(255,255,255,.15);padding-top:8px;font-size:15px}
+.row span:last-child{font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.params{font-size:13px;opacity:.7;margin-top:14px}
+.trees{margin-top:22px;display:grid;gap:22px}
+h3{font-size:16px;margin-bottom:10px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;font-size:14px;width:100%;font-variant-numeric:tabular-nums}
+th{background:var(--navy2);color:#fff;font-weight:600;padding:8px 12px;text-align:right;white-space:nowrap}
+th:first-child{text-align:left}
+td{padding:7px 12px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;min-width:84px}
+td:first-child{text-align:left;font-weight:600;color:var(--mute)}
+td.ex{background:var(--hl);font-weight:700;color:var(--ink)}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+.note i{display:inline-block;width:12px;height:12px;background:var(--hl);border:1px solid var(--cyan);vertical-align:-1px;margin-right:4px}
+footer{background:var(--navy);color:#fff;text-align:center;padding:18px 16px;font-size:13px}
+footer span{opacity:.75}
+@media(max-width:600px){table{font-size:13px}td,th{padding:6px 8px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hwrap">
+    <div class="brand"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMYAAABwCAQAAADvAce+AAAJIElEQVR42u1daZaDIAymvl7x45DJIZ0frcqSICAidsQ3Sy1CJGQlhNdsKgoMDNZP7Pw85UB5zccQERaOfj/lNGTAUFH9D0LsM9A5ZSqmCy6mo6ecxqaWQQ5/J/p4hvlcZEjIkRmYfWRHbnkrc75UALNCH/ygoo4yZD0pTz/SBPvDoqqQkasnsWdbLGV+WFSDMn8uzKWFZrNetFvjuTKuhTKoWAV9VbGolP51nhWPSDHnkQV4KSqsKPK1GnnohiP0uRESEMCHQLngqhaPKidaK1VMymVA2rM+CdawQRwgeSis82g/aAKl0kqK5+vFBWC/Rh0y5HbaIqK8HzSBUWmlBhk1orsWGaVqQA0iSuY4MrhAdSup2T1nMKDceVaPjKPzti3i0URvlFvBVCx82BPKfazuPF2PCj3KkmCdL3RsYirWpMr1qDboaIMw062dDi70HLo4p1C3IbwMHaWUcQ1d7K2MtB6+i9DxrqYLNKELKxh+UIfoVbmAxRHs2EXH6xrfFDW0L1poISjSqlCpsu4pwdRdm6IyxbYeKBQiL9/1SAdUVRQr1KciYxpUXthMhpRiOHYXHjavBGMl012Ao0JiyEPQVo+yRf7Y+rUUm1wyG1S1bS+88/vTetbpomRZS69Ld0VGe7ubM5Bhmqww2jFoI59NcVe6yGuxXRCEHQMZYzKpHASgGon5CLwlMs6wu7nyKW7aG8b1TV1NF+dBMkCEV67M4B3h3W+wz6GnXP1tAMrY16T6FR4GksuR0ZNJ9R5svtuWgJ4vge6w8L3YVL/ZSlU0an6dTaUlxjlaCAbS2gZlU63pggtj2vm/7c/oOQQo3MBpfxsx74ODd5RJzcHzOOhUxyF4LlaW3w0U2z460z/YAzXdRje3pyuiGB8ZY1i8rw5Dern+Nt2ALlhBBXdBRlfK4EPiuwcqbBfHHq53kkxm5MI7ER7ccOV6AMvmmMzg0xHBVU5vNIvk5XHtjD6A5u+140bBmRiBSRnzVnMb9JEY9mCbGvRUsBCs74C3I1vg460hWCUdALLRkUpGwPcx+sawiO2hXUip3U52XNUWg3pQORktS9Wbxi5wv7xvMv9rWNUy4Czuz0CTWN+cvCvZaH0nhOB9kGR3KAAOxGgYdp1naiI34PRtfqHwDjpKbXN7wn7dV54AbxuBdx062tEZX7JfN0Obwo2oY1xUZKu2XMEVecBIpfQ+pFyEXhh4NN3a5KvZOpZ+lrvHBkfI4OEshGP0YS+gqmYWOHef03xoDuchhLMheY2Rk/p9AUviTotSLOZi8zfq95+Geiu85Cicd7WL+eZ5OXEDv8Lu1nYSazy5Nk+4pv8ROGn+RdzUU05ABt/eAv8pyngY1S2Q8dDGcJTB/2efxAgCnB/KGB8Z9zDp8DtHNqRNvzgR3ljmEv3GARHTT+yZ41FcfabpAVipE2LcBKOv6mVHFvJocpAvN66z3KEoaODzLaK2w5bhTDZyQg5gECT8gwLl+S7OgkSN1CgVO8S0ie5dimCC8EQMsdQyRa0Y7w10iEyih1Oud2bsqqkO6QkDYGiNlCDP0Z0TP8HfFsJQGg4O6HJb5iAClxNv5T7nJxy2K5Rn+qszU5Nqs7uEMsiblYhmH3YpI57XkvCWxTk5kOs9xzTvvu3JisJUsB+ID6ufZGYvmIy9XnEou//syRNWDVc9tbb0jr784HOtrilzZRpNtC00jnAqXU/f2NxtXOh8Ws4ad7WZPVPtGOXZ75WzEyn9dhBWBFtBWYkM3rVwj2dJ4y/TIEPfaPDS0OSwNjyVd/62TNnBPD5E5LG2z3UyMkqPeTqW/VtXFkhUL3MFeKlqC0W19SHqrtpqpx6TsB/DevdfVfJCpjhW0iixKK+gbvuMTUUjGn2uygvxOIcYIpwf1aIfQT2Ldvi2E+E5QrfjGjjvzO3Hsd4RGfYk9fYpVdEhNkkbD2V0RQYr9uhTuqq2+slKrqpXc+bq53IVUxLuLrV9NRjeU2G74elKEO6ReNApCScz+e1DgBheC1Bh9VuD8P7BQbsl5/Nu91C8GpfW4WN3n+YudKfCvtubFJsi1b9bb/YGM8fpH3+exbrByJYN4tJoueGH1bRDMMc/L4VgoBANHAWmp/tC9G0DQV0E7ZDSZlgP6vAt3+g1llZj/oKgLq0j8u29dE67Qzc3WKUmb4BjS3jPBQ6xXW3epmx5tx6cyTYLdBjXpmjoSWD2ft2o95qDzHxc5yMDKwdGBpuYg6Gj753Zm3kSkqXBkZCRrvf5RCIy5ohawk/+RNqg3uoKvU8V+0hRuME9TiFBgnnp9kKrQ48ESHJ6zYUMyXQcm2sQkZ6pZUXQYF/iCFK9V4jf2cF22fNQVvg0Qpf4vc8iIVLoHHFmWSnQ6n3an1eJIjE9mVXCgXyOaI68HqM1xDptCIFAzbmWASZx0TMELOV1haA3+e3Cuxcum26KaVjPHzxNPki9kWgKQGSApEBpapXTctrQ3dMhvcj6T+gCT7u9IZ7tGqMYihOfHBUVYn2JWuKasagmHUrda5v25H6ydaDQewvx1AFW/wud3dJd3W+GxBkHvFOPg7+xG4jFpN8QXf3aG4W9H4p+On255X/u6SvPz7FFEz2lk28qRR0PbVxKGT510EMbV1OGSx0k6O7PVX3VPgiPVY20NwL3ZZtlqq2k6FoloLg8agQZSmdOvIk56UiuVLyKfD5OIXTToTMteN1Ngcz8lotfagk5Iy/ZyvYj33H/ktOqf3fzAIW9maDv8K8bjUhe7a2HLXSHnD4pyOKJILbdvRv2uz43NUghRwViXHK6WSfDDUfZd7TYXyukSfrcZcPfAeBDbkV4s569HO38DVxavrHRW1qHiuBQEBsb9fetMzXIfPbZtYCC7OWuJUwV2hgUBLGQTsnd2aTDRBFS7Bq6JgWcwtnNJPtv4UwQCEF5Pty2BTLMtyEUbKWxHjK4aqdqSVpUKMjjAAo53pETE4JX/kAJOH3aoGDbmvP91Gh7I4qGyDq8lTOpCoHohHAXIhxxzltE9LVIv5CGWTlIwpeTutRcQkzhvK0JJNgqW97NEjWi6OARG0S25jA3ciSIXdmbG0+73bUJ6La20oFJLIh9V2os/MDtMdz+w54LkT0ks3efDf0Bk7vMhhBW0f0AAAAASUVORK5CYII=" alt="Politécnico Grancolombiano – Institución Universitaria"></div>
+    <h1>Opciones Reales – Modelo Binomial</h1>
+    <p class="sub">Prof. John H. Muñoz R · Expansión · Contracción · Abandono</p>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-t="expansion" role="tab">Expansión</button>
+      <button class="tab" data-t="contraccion" role="tab">Contracción</button>
+      <button class="tab" data-t="abandono" role="tab">Abandono</button>
+    </nav>
+  </div>
+</header>
+
+<main id="main"></main>
+
+<footer>Politécnico Grancolombiano · <span>Herramienta didáctica de finanzas – Opciones reales con árbol binomial (Cox-Ross-Rubinstein)</span></footer>
+
+<script>
+{
+const OPS = {
+  expansion: {
+    titulo: 'Opción de expansión',
+    texto: 'El proyecto se expande si el valor del proyecto ampliado, menos el costo de expansión, supera el valor sin expandir.',
+    formula: 'Payoff terminal = max( S·(1 + e) − I<sub>e</sub> , S )',
+    etiqueta: 'Valor opción de expansión',
+    campos: [
+      ['S','S – Valor actual del proyecto',100],['r','r – Tasa libre de riesgo',0.05],
+      ['sg','σ – Volatilidad',0.30],['T','T – Horizonte (años)',3],['N','N – Pasos binomiales',3],
+      ['I','Iₑ – Costo de expansión',20],['e','e – Factor de expansión (0.5 = +50 %)',0.50]],
+    payoff: (s,v) => [Math.max(s*(1+v.e)-v.I, s), s*(1+v.e)-v.I > s]
+  },
+  contraccion: {
+    titulo: 'Opción de contracción',
+    texto: 'El proyecto se contrae si el ahorro obtenido supera el valor que se pierde al reducir la escala.',
+    formula: 'Payoff terminal = max( S·(1 − c) + A<sub>c</sub> , S )',
+    etiqueta: 'Valor opción de contracción',
+    campos: [
+      ['S','S – Valor actual del proyecto',100],['r','r – Tasa libre de riesgo',0.05],
+      ['sg','σ – Volatilidad',0.30],['T','T – Horizonte (años)',3],['N','N – Pasos binomiales',3],
+      ['A','A꜀ – Ahorro por contracción',25],['c','c – Factor de contracción (0.4 = −40 %)',0.40]],
+    payoff: (s,v) => [Math.max(s*(1-v.c)+v.A, s), s*(1-v.c)+v.A > s]
+  },
+  abandono: {
+    titulo: 'Opción de abandono',
+    texto: 'El proyecto se abandona si el valor de rescate supera el valor de continuar.',
+    formula: 'Payoff terminal = max( S , K )',
+    etiqueta: 'Valor opción de abandono',
+    campos: [
+      ['S','S – Valor actual del proyecto',80],['r','r – Tasa libre de riesgo',0.05],
+      ['sg','σ – Volatilidad',0.38],['T','T – Horizonte (años)',3],['N','N – Pasos binomiales',3],
+      ['K','K – Valor de rescate',55]],
+    payoff: (s,v) => [Math.max(s, v.K), v.K > s]
+  }
+};
+
+const f3 = x => x.toLocaleString('es-CO',{minimumFractionDigits:3,maximumFractionDigits:3});
+const f4 = x => x.toLocaleString('es-CO',{minimumFractionDigits:4,maximumFractionDigits:4});
+
+const main = document.getElementById('main');
+main.innerHTML = Object.entries(OPS).map(([id,o],i) => `
+<section class="panel${i===0?' active':''}" id="panel-${id}">
+  <div class="top">
+    <div class="card">
+      <h2>${o.titulo}</h2>
+      <div class="formula">${o.texto}<br><b>${o.formula}</b></div>
+      <form data-op="${id}">
+        <div class="grid">${o.campos.map(([k,l,v]) => `
+          <div><label for="${id}-${k}">${l}</label>
+          <input id="${id}-${k}" name="${k}" type="number" step="any" value="${v}" required></div>`).join('')}
+        </div>
+        <button class="btn" type="submit">Calcular ${o.titulo.toLowerCase()}</button>
+      </form>
+    </div>
+    <div class="card result" id="res-${id}"></div>
+  </div>
+  <div class="trees">
+    <div class="card"><h3>Árbol de valores con flexibilidad</h3><div class="scroll"><table id="tv-${id}"></table></div>
+      <p class="note"><i></i>Nodos terminales donde se ejerce la opción. Las celdas vacías son nodos no alcanzables en ese periodo.</p></div>
+    <div class="card"><h3>Árbol de precios del proyecto</h3><div class="scroll"><table id="tp-${id}"></table></div></div>
+  </div>
+</section>`).join('');
+
+function precios(S,u,d,N){
+  const t=[];
+  for(let i=0;i<=N;i++){t[i]=[];for(let j=0;j<=i;j++)t[i][j]=S*Math.pow(u,j)*Math.pow(d,i-j);}
+  return t;
+}
+
+function tabla(id,tree,N,ex){
+  let h='<tr><th>Nodo \\ Paso</th>'+Array.from({length:N+1},(_,i)=>`<th>t=${i}</th>`).join('')+'</tr>';
+  for(let j=N;j>=0;j--){
+    h+=`<tr><td>j=${j}</td>`;
+    for(let i=0;i<=N;i++){
+      if(j<=i){const c=(ex&&i===N&&ex[j])?' class="ex"':'';h+=`<td${c}>${f3(tree[i][j])}</td>`;}
+      else h+='<td></td>';
+    }
+    h+='</tr>';
+  }
+  document.getElementById(id).innerHTML=h;
+}
+
+function calcular(id){
+  const o=OPS[id], v={};
+  for(const [k] of o.campos) v[k]=+document.getElementById(`${id}-${k}`).value;
+  const res=document.getElementById('res-'+id);
+  const N=Math.round(v.N);
+  if(!(N>=1&&N<=60&&v.T>0&&v.sg>0&&v.S>0)){
+    res.innerHTML='<p class="k">Revise los datos: S, σ y T deben ser positivos y N un entero entre 1 y 60.</p>';return;
+  }
+  const dt=v.T/N, u=Math.exp(v.sg*Math.sqrt(dt)), d=1/u, p=(Math.exp(v.r*dt)-d)/(u-d), disc=Math.exp(-v.r*dt);
+  const pr=precios(v.S,u,d,N);
+  const vt=[], ex=[];
+  for(let i=0;i<=N;i++) vt[i]=[];
+  for(let j=0;j<=N;j++){const [val,e]=o.payoff(pr[N][j],v);vt[N][j]=val;ex[j]=e;}
+  for(let i=N-1;i>=0;i--) for(let j=0;j<=i;j++) vt[i][j]=disc*(p*vt[i+1][j+1]+(1-p)*vt[i+1][j]);
+  const vf=vt[0][0];
+  const aviso=(p<0||p>1)?'<p class="params" style="color:#ffb3b3;opacity:1">Atención: la probabilidad neutral al riesgo p está fuera de [0,1]; revise r, σ y N.</p>':'';
+  res.innerHTML=`
+    <p class="k">${o.etiqueta}</p>
+    <p class="big">${f4(vf-v.S)}</p>
+    <div class="rows">
+      <div class="row"><span>Valor con flexibilidad</span><span>${f4(vf)}</span></div>
+      <div class="row"><span>Valor del proyecto (S)</span><span>${f4(v.S)}</span></div>
+    </div>
+    <p class="params">Δt = ${f4(dt)} · u = ${f4(u)} · d = ${f4(d)} · p = ${f4(p)}</p>${aviso}`;
+  tabla('tv-'+id,vt,N,ex);
+  tabla('tp-'+id,pr,N,null);
+}
+
+main.addEventListener('submit',e=>{e.preventDefault();calcular(e.target.dataset.op);});
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));
+  document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id==='panel-'+b.dataset.t));
+}));
+Object.keys(OPS).forEach(calcular);
+}
+</script>
+</body>
+</html>
